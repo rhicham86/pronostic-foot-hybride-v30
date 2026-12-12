@@ -1,0 +1,31 @@
+name: Alertes live
+on:
+  schedule: [{cron: "*/15 11-23 * * *"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: live
+jobs:
+  alertes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer l'état
+        run: |
+          if git ls-remote --exit-code --heads origin data > /dev/null; then
+            git fetch --depth=1 origin data
+            if git cat-file -e FETCH_HEAD:live_state.json 2> /dev/null; then git show FETCH_HEAD:live_state.json > live_state.json; fi
+          fi
+      - name: Vérifier la pression offensive
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 live_alertes.py
+      - name: Enregistrer l'état
+        run: |
+          [ -f live_state.json ] || exit 0
+          if git ls-remote --exit-code --heads origin data > /dev/null; then
+            git clone -q --depth 1 -b data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" d
+            cp live_state.json d/ && cd d && git add live_state.json
+            git diff --cached --quiet || { git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm live && git push -q; }
+          fi
