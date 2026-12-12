@@ -1,0 +1,18 @@
+{
+  "appId": "com.hicham.pronohybride",
+  "appName": "Prono Hybride",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "BackgroundRunner": {
+      "label": "com.hicham.pronohybride.check",
+      "src": "runners/background.js",
+      "event": "checkProno",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
+  }
+}
